@@ -1,5 +1,6 @@
 from hh_parser.config import HEADERS, URL, CARD_URL, TIMEOUT, LEN_OF_HTML, MAX_RETRIES, REQUEST_DELAY, RETRY_DELAY
 from hh_parser.clients.exceptions import ClientError, NotFoundError, BlockedError, RetryableError, NetworkError, ServerError, TooManyRequestsError
+from hh_parser.clients.base import BaseClient
 import requests
 import time
 import logging
@@ -8,23 +9,14 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-class HHClient:
+class HHClient(BaseClient):
 	
 	def __init__(self):
 		self.session = requests.Session()
 
-	def __enter__(self):
-		
-		return self
-
 	def close(self):
-		
+
 		self.session.close()
-
-	def __exit__(self, exc_type, exc, tb):
-		
-		self.close()
-
 	
 	def get_search_page(
 			self, query,

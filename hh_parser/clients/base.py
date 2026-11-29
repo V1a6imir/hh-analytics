@@ -1,0 +1,37 @@
+from abc import ABC, abstractmethod
+
+class BaseClient(ABC):
+
+	def __enter__(self):
+		
+		return self
+
+	def close(self):
+		
+		pass
+
+	def __exit__(self, exc_type, exc, tb):
+		
+		self.close()
+
+
+	@abstractmethod
+	def get_search_page(
+			self, query,
+			page_number=1, region=None,
+			salary_mode=None, district=None,
+			metro=None, work_schedule_by_days=None
+	):
+		
+		pass		
+
+
+	@abstractmethod
+	def get_vacancy_page(self, vacancy_id):
+
+		pass
+
+
+
+
+

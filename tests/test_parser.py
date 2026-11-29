@@ -3,6 +3,8 @@ import pytest
 from hh_parser.parsers import parse_search_page_html, text_or_none, parse_vacancy_page_html
 from bs4 import BeautifulSoup
 from hh_parser.models import Salary
+from hh_parser.clients.fake_client import FakeClient
+from hh_parser.clients.exceptions import NotFoundError
 
 
 
@@ -114,3 +116,33 @@ def test_salary():
 
 
 
+def test_fake_client_search_page():
+
+	fake = FakeClient(FIXTURES / 'search_page.html', {})
+
+	cards = parse_search_page_html(fake.get_search_page('bro'))
+
+	assert len(cards) == 20
+
+def test_fake_client_vacancy_page():
+	
+	fake = FakeClient('', {'139322064': FIXTURES / 'vacancy_with_skills.html'})
+
+	vacancy_page = parse_vacancy_page_html(fake.get_vacancy_page('139322064'))
+
+	assert vacancy_page['skills'] == ['.Net', 'Elasticsearch', 'vLLM', 'MCP', 'RAG']
+
+
+def test_fake_client_vacancy_page_unkonwn_id():
+	
+	fake = FakeClient('', {'139322064': FIXTURES / 'vacancy_with_skills.html'})
+
+	with pytest.raises(NotFoundError):
+		fake.get_vacancy_page('1393229999')
+
+def test_fake_client_no_session():
+
+	with FakeClient(FIXTURES / 'search_page.html', {}) as c:
+		cards = parse_search_page_html(c.get_search_page('bro'))
+
+	assert len(cards) == 20
