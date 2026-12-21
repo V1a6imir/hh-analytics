@@ -12,11 +12,11 @@ class Collector:
 		self.parse_vacancy_page_html = parse_vacancy_page_html
 		self.parse_total_found = parse_total_found
 	
-	def collect(self, query, pages=1, area=None):
+	def collect(self, query, pages=1, area=None, per_page=None):
 
 		if pages is None:
 			
-			search_page = self.client.get_search_page(query, region=area)
+			search_page = self.client.get_search_page(query, region=area, per_page=per_page)
 			
 			total_found = self.parse_total_found(search_page)
 			
@@ -32,7 +32,7 @@ class Collector:
 
 		else:
 			for i in range(1, pages + 1):
-				search_page = self.client.get_search_page(query, page_number=i, region=area)
+				search_page = self.client.get_search_page(query, page_number=i, region=area, per_page=per_page)
 
 				if i == 1:
 				

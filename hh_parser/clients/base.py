@@ -18,7 +18,7 @@ class BaseClient(ABC):
 	@abstractmethod
 	def get_search_page(
 			self, query,
-			page_number=1, region=None,
+			page_number=1, region=None, per_page=None,
 			salary_mode=None, district=None,
 			metro=None, work_schedule_by_days=None
 	):

@@ -1,5 +1,4 @@
-def main():
-	print('hello world')
+from hh_parser.cli import main
 
 
 if __name__ == '__main__':

@@ -64,7 +64,6 @@ class VacancyRepository:
 			(query, total_found, area)
 		)
 
-		self.conn.commit()
 		return cur.lastrowid
 
 	def link_vacancies(self, search_id, vacs):

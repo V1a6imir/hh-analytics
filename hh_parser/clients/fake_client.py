@@ -10,7 +10,7 @@ class FakeClient(BaseClient):
 		self.vacancies_ids = vacancies_ids
 
 	def get_search_page(self, query,
-				page_number=1, region=None,
+				page_number=1, region=None, per_page=None,
 				salary_mode=None, district=None,
 				metro=None, work_schedule_by_days=None):
 
@@ -23,8 +23,6 @@ class FakeClient(BaseClient):
 			return self._get_text(self.vacancies_ids[vacancy_id])
 		else:
 			raise NotFoundError(f'Ключ id = {vacancy_id} отсутствует в словаре')
-
-	
 	
 	
 	def _get_text(self, path):

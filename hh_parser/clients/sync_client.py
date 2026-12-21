@@ -20,7 +20,7 @@ class HHClient(BaseClient):
 	
 	def get_search_page(
 			self, query,
-			page_number=1, region=None,
+			page_number=1, region=None, per_page=None,
 			salary_mode=None, district=None,
 			metro=None, work_schedule_by_days=None
 	):
@@ -33,6 +33,7 @@ class HHClient(BaseClient):
 			'text': query,
 			'page': page_number - 1,
 			'area': region,
+			'items_on_page': per_page,
 			'salary_mode': salary_mode,
 			'district': district,
 			'metro': metro,
