@@ -3,12 +3,15 @@ from pathlib import Path
 from hh_parser.storage.db import get_connection, init_db
 from hh_parser.make_repo import VacancyRepository
 from hh_parser.clients.sync_client import HHClient
+from hh_parser.clients.async_client import AsyncHHClient
 from hh_parser.services.collector import Collector
 from hh_parser.parsers import parse_search_page_html, parse_vacancy_page_html, parse_total_found
 from contextlib import closing
 import logging
 from hh_parser.clients.exceptions import ClientError
 import sys
+import asyncio
+import time
 
 def positive_num(num):
 
@@ -49,6 +52,7 @@ def main(argv=None):
 	parser_details = subcommand.add_parser('details', help='Возвращает вакансии без навыков и зарплаты в базе')
 
 	parser_details.add_argument('-l', '--limit', type=positive_num, default=5, help='Ограничиваем вывод вакансий до limit (по умолчанию %(default)s)')
+	parser_details.add_argument('--async', action='store_true', dest='use_async', help='Флаг для включения асинхронного режима')
 
 	parser_details.set_defaults(func=cmd_details)
 
@@ -118,15 +122,72 @@ def cmd_details(args):
 	logging.debug(f'Путь к базе данных: {db_path}')
 
 	with closing(get_connection(db_path)) as conn:
-
+	
 		init_db(conn)
 	
 		repo = VacancyRepository(conn)
 
 		vacs = repo.get_without_details(args.limit)
+		vacs_ids = [vac[0] for vac in vacs]
 
-		for vac in vacs:
-			print(vac[0], vac[1])
+		start = time.perf_counter()
+		
+		if args.use_async:
+
+			print("Включен асинхронный режим")
+
+			asyncio.run(run_details_async(vacs_ids, repo))
+
+		else:
+
+			print("Включен синхронный режим")
+
+			with HHClient() as client:
+
+				collector = Collector(
+					client, repo,
+					parse_search_page_html, 
+					parse_vacancy_page_html, 
+					parse_total_found
+				)
+
+				details = collector.collect_details(vacancy_ids=vacs_ids)
+
+				collector.save_details(details=details)
+			
+		conn.commit()
+		
+		end = time.perf_counter()
+				
+		print(f'{(end - start):.2f} сек')
+		
+
+
+
+
+		# for vac in vacs:
+		# 	print(vac[0], vac[1])
+
+
+async def run_details_async(vacancy_ids, repo):
+
+	semaphore = asyncio.Semaphore(3)
+
+	async with AsyncHHClient(semaphore) as client:
+
+		collector = Collector(
+			client, repo, 
+		    parse_search_page_html, 
+			parse_vacancy_page_html, 
+			parse_total_found
+		)
+
+		details = await collector.collect_details_async(vacancy_ids)
+
+		collector.save_details(details)
+
+		
+
 
 
 def cmd_stats(args):

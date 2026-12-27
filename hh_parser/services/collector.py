@@ -1,6 +1,11 @@
 from hh_parser.make_repo import VacancyRepository
 from hh_parser.storage.db import init_db, get_connection
+from hh_parser.models import Salary
+from hh_parser.clients.exceptions import ClientError
+import asyncio
+import logging
 
+logger = logging.getLogger(__name__)
 
 
 class Collector:
@@ -50,5 +55,74 @@ class Collector:
 
 
 		return search_id
+
+	
+	def collect_details(self, vacancy_ids: list):
+
+		res = {}
+
+		for vac_id in vacancy_ids:
+			
+			try:
+			
+				vacancy_page_html = self.client.get_vacancy_page(vac_id)
+
+				parsed_vacancy = self.parse_vacancy_page_html(vacancy_page_html)
+
+				res[vac_id] = parsed_vacancy
+			
+			except ClientError as e:
+
+				logger.warning(f'Ошибка получена на вакансии: {vac_id} | Текст ошибки: {e}')
+				continue
+
+
+		return res
+
+	async def collect_details_async(self, vacancy_ids: list):
+
+		res = {}
+
+		tasks = []
+		
+		for vac_id in vacancy_ids:
+
+			tasks.append(self.client.get_vacancy_page(vac_id))
+
+		html_pages = await asyncio.gather(*tasks, return_exceptions=True)
+
+		for vac_id, page in zip(vacancy_ids, html_pages):
+
+			if isinstance(page, ClientError):
+
+				logger.warning(f'Ошибка получена на вакансии: {vac_id} | Текст ошибки: {page}')
+				continue
+			
+			parsed_page = self.parse_vacancy_page_html(page)
+			res[vac_id] = parsed_page
+
+		return res
+
+
+	def save_details(self, details):
+
+		for vac_id, vac_details in details.items():
+
+			self.repo.save_skills(vac_id, vac_details['skills'])
+
+			salary = Salary.from_text(vac_details['salary'])
+
+			if salary:
+				self.repo.save_salary(vac_id, salary)
+
+			self.repo.save_published_at(vac_id, vac_details['published_at'])
+			self.repo.mark_details_loaded(vac_id)
+
+
+
+
+
+
+
 		
 
